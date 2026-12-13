@@ -1244,6 +1244,10 @@ a:hover {
   margin-top: 6px;
 }
 
+.alarm-actions[hidden] {
+  display: none;
+}
+
 .alarm-label {
   font-size: 0.8rem;
   font-weight: 600;

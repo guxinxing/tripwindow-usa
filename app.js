@@ -205,8 +205,29 @@ const ALARM_BAR_LABEL = {
   vi: "Thêm nhắc lịch vào:"
 };
 
+const COFFEE_CTA_LABEL = {
+  en: "Support on Ko-fi",
+  "zh-CN": "通过 Ko-fi 请我喝杯咖啡",
+  es: "Apoyar en Ko-fi",
+  ja: "Ko-fi で応援する",
+  pt: "Apoiar no Ko-fi",
+  ko: "Ko-fi로 후원하기",
+  fr: "Soutenir sur Ko-fi",
+  de: "Auf Ko-fi unterstützen",
+  fil: "Suportahan sa Ko-fi",
+  vi: "Ủng hộ trên Ko-fi"
+};
+
 function getAlarmBarLabel() {
   return ALARM_BAR_LABEL[getLang()] || ALARM_BAR_LABEL.en;
+}
+
+function getCoffeeCtaLabel() {
+  return COFFEE_CTA_LABEL[getLang()] || COFFEE_CTA_LABEL.en;
+}
+
+function isFutureRelease(calcResult) {
+  return Boolean(calcResult && calcResult.openDate && calcResult.openDate.getTime() > Date.now());
 }
 
 function isDesktopBrowser() {
@@ -271,19 +292,13 @@ function handleCoffeeEsc(e) {
 }
 
 function renderCoffeeSupport() {
-  const { kofiUrl, amounts } = SITE_CONFIG.support;
+  const { kofiUrl } = SITE_CONFIG.support;
   return `
     <div class="coffee-card">
       <h3>${t("coffeeTitle")}</h3>
       <p>${t("coffeeSubtitle")}</p>
       <div class="coffee-amounts">
-        ${amounts
-          .map(
-            (amt) =>
-              `<a class="coffee-btn ${amt === 5 ? "is-featured" : ""}" data-coffee-trigger="1" href="${kofiUrl}" target="_blank" rel="noopener noreferrer">$${amt}</a>`
-          )
-          .join("")}
-        <a class="coffee-btn" data-coffee-trigger="1" href="${kofiUrl}" target="_blank" rel="noopener noreferrer">${t("coffeeCustom")}</a>
+        <a class="coffee-btn is-featured" data-coffee-trigger="1" href="${kofiUrl}" target="_blank" rel="noopener noreferrer" style="padding:0 26px;">${getCoffeeCtaLabel()} &rarr;</a>
       </div>
       <p class="coffee-note">${t("coffeeNote")}</p>
     </div>
@@ -756,8 +771,9 @@ function renderCalculatorPage() {
         : t("statusUpcoming");
 
     const calPayload = { attraction: attr, city: attr.destination, calcResult: res };
-    const googleUrl = getGoogleCalendarUrl(calPayload);
-    const outlookUrl = getOutlookCalendarUrl(calPayload);
+    const showAlarms = isFutureRelease(res);
+    const googleUrl = showAlarms ? getGoogleCalendarUrl(calPayload) : "#";
+    const outlookUrl = showAlarms ? getOutlookCalendarUrl(calPayload) : "#";
 
     out.innerHTML = `
       <div class="status-line" style="padding-top:0;margin-bottom:8px;">
@@ -766,19 +782,23 @@ function renderCalculatorPage() {
       </div>
       <div style="font-size:1.35rem;font-weight:700;margin-bottom:4px;">${t("alarmTarget")}: ${res.formattedOpenDate}</div>
       <p style="margin:0 0 14px;color:var(--ink-secondary);">${res.detail}</p>
-      <div class="alarm-actions">
-        <span class="alarm-label">${getAlarmBarLabel()}</span>
-        <a href="${googleUrl}" target="_blank" rel="noopener noreferrer" class="btn-cal btn-cal-google">Google Calendar</a>
-        <button type="button" class="btn-cal btn-cal-apple" id="calcDownloadIcs">Apple Calendar (.ics)</button>
-        <a href="${outlookUrl}" target="_blank" rel="noopener noreferrer" class="btn-cal btn-cal-outlook">Outlook Calendar</a>
-      </div>
+      ${
+        showAlarms
+          ? `<div class="alarm-actions">
+              <span class="alarm-label">${getAlarmBarLabel()}</span>
+              <a href="${googleUrl}" target="_blank" rel="noopener noreferrer" class="btn-cal btn-cal-google">Google Calendar</a>
+              <button type="button" class="btn-cal btn-cal-apple" id="calcDownloadIcs">Apple Calendar (.ics)</button>
+              <a href="${outlookUrl}" target="_blank" rel="noopener noreferrer" class="btn-cal btn-cal-outlook">Outlook Calendar</a>
+            </div>`
+          : ""
+      }
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;">
         <a href="${attr.officialUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary">${t("officialPortal")} &rarr;</a>
         <a href="#/destination/${attr.destination.id}" class="btn-secondary">${t("fullGuide")} &rarr;</a>
       </div>
     `;
 
-    document.getElementById("calcDownloadIcs").addEventListener("click", () => {
+    document.getElementById("calcDownloadIcs")?.addEventListener("click", () => {
       downloadBookingICS(calPayload);
     });
   };
@@ -883,7 +903,7 @@ function renderDestinationPage(destId) {
                 <input type="date" id="date-${attr.id}" class="date-input" value="${defaultVisitStr}" />
                 <a href="${attr.officialUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary">${t("officialPortal")} &rarr;</a>
                 <div class="calc-output-line" id="calc-out-${attr.id}"></div>
-                <div class="alarm-actions">
+                <div class="alarm-actions" id="alarm-row-${attr.id}" hidden>
                   <span class="alarm-label">${getAlarmBarLabel()}</span>
                   <a href="#" target="_blank" rel="noopener noreferrer" class="btn-cal btn-cal-google" data-gcal-id="${attr.id}">Google Calendar</a>
                   <button type="button" class="btn-cal btn-cal-apple" data-ics-id="${attr.id}">Apple Calendar (.ics)</button>
@@ -921,6 +941,7 @@ function renderDestinationPage(destId) {
   dest.attractions.forEach((attr) => {
     const input = document.getElementById(`date-${attr.id}`);
     const out = document.getElementById(`calc-out-${attr.id}`);
+    const alarmRow = document.getElementById(`alarm-row-${attr.id}`);
     const gcalLink = appRoot.querySelector(`[data-gcal-id="${attr.id}"]`);
     const appleBtn = appRoot.querySelector(`[data-ics-id="${attr.id}"]`);
     const outlookLink = appRoot.querySelector(`[data-outlook-id="${attr.id}"]`);
@@ -937,9 +958,13 @@ function renderDestinationPage(destId) {
       out.innerHTML = `
         <strong>${statusLabel}</strong> — ${t("alarmTarget")}: <strong>${res.formattedOpenDate}</strong>. ${res.detail}
       `;
-      const payload = { attraction: attr, city: dest, calcResult: res };
-      gcalLink.href = getGoogleCalendarUrl(payload);
-      outlookLink.href = getOutlookCalendarUrl(payload);
+      const showAlarms = isFutureRelease(res);
+      alarmRow.hidden = !showAlarms;
+      if (showAlarms) {
+        const payload = { attraction: attr, city: dest, calcResult: res };
+        gcalLink.href = getGoogleCalendarUrl(payload);
+        outlookLink.href = getOutlookCalendarUrl(payload);
+      }
     };
 
     input.addEventListener("change", updateCalc);
