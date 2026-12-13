@@ -27,7 +27,11 @@ import {
   getLocalizedInfoPage
 } from "./utils/contentI18n.js";
 import { calculateBookingWindow } from "./utils/calculator.js";
-import { downloadBookingICS } from "./utils/ics.js";
+import {
+  downloadBookingICS,
+  getGoogleCalendarUrl,
+  getOutlookCalendarUrl
+} from "./utils/ics.js";
 import { hydrateWikiImages } from "./utils/wikiImages.js";
 import { renderUSMap } from "./components/usMap.js";
 
@@ -175,6 +179,97 @@ function renderDestCard(dest) {
   `;
 }
 
+const COFFEE_MODAL_COPY = {
+  en: { scanTitle: "Pay faster on your phone", scanDesc: "Scan with your camera to open Ko-fi and pay in seconds with Apple Pay, Google Pay, or PayPal App.", openTab: "Open Ko-fi in new tab", close: "Close" },
+  "zh-CN": { scanTitle: "手机扫码秒付（推荐）", scanDesc: "用手机相机扫码直达 Ko-fi，直接唤起 Apple Pay、Google Pay 或 PayPal App 付款，免输卡号。", openTab: "在新标签页打开 Ko-fi", close: "关闭" },
+  es: { scanTitle: "Paga más rápido desde tu móvil", scanDesc: "Escanea con tu cámara para pagar en segundos con Apple Pay, Google Pay o PayPal.", openTab: "Abrir Ko-fi en nueva pestaña", close: "Cerrar" },
+  ja: { scanTitle: "スマホでQR決済（おすすめ）", scanDesc: "カメラでスキャンして Apple Pay・Google Pay・PayPal アプリから素早く応援できます。", openTab: "新しいタブで Ko-fi を開く", close: "閉じる" },
+  pt: { scanTitle: "Pague mais rápido no celular", scanDesc: "Escaneie com a câmera para pagar em segundos com Apple Pay, Google Pay ou PayPal.", openTab: "Abrir Ko-fi em nova aba", close: "Fechar" },
+  ko: { scanTitle: "모바일 QR로 간편 결제", scanDesc: "카메라로 스캔하면 Apple Pay, Google Pay 또는 PayPal 앱으로 바로 결제할 수 있습니다.", openTab: "새 탭에서 Ko-fi 열기", close: "닫기" },
+  fr: { scanTitle: "Payer plus vite sur mobile", scanDesc: "Scannez avec votre téléphone pour payer en quelques secondes via Apple Pay, Google Pay ou PayPal.", openTab: "Ouvrir Ko-fi dans un nouvel onglet", close: "Fermer" },
+  de: { scanTitle: "Schneller per Smartphone zahlen", scanDesc: "Mit der Kamera scannen und sofort per Apple Pay, Google Pay oder PayPal-App unterstützen.", openTab: "Ko-fi in neuem Tab öffnen", close: "Schließen" },
+  fil: { scanTitle: "Mas mabilis magbayad sa phone", scanDesc: "I-scan gamit ang camera para magbayad agad gamit ang Apple Pay, Google Pay, o PayPal App.", openTab: "Buksan ang Ko-fi sa bagong tab", close: "Isara" },
+  vi: { scanTitle: "Quét mã thanh toán nhanh bằng điện thoại", scanDesc: "Quét bằng camera để thanh toán ngay qua Apple Pay, Google Pay hoặc ứng dụng PayPal.", openTab: "Mở Ko-fi ở tab mới", close: "Đóng" }
+};
+
+const ALARM_BAR_LABEL = {
+  en: "Add alarm to:",
+  "zh-CN": "一键添加提醒：",
+  es: "Añadir alerta a:",
+  ja: "カレンダーに追加：",
+  pt: "Adicionar alerta ao:",
+  ko: "캘린더 알림 추가:",
+  fr: "Ajouter l'alerte à :",
+  de: "Erinnerung hinzufügen:",
+  fil: "Idagdag ang alarm sa:",
+  vi: "Thêm nhắc lịch vào:"
+};
+
+function getAlarmBarLabel() {
+  return ALARM_BAR_LABEL[getLang()] || ALARM_BAR_LABEL.en;
+}
+
+function isDesktopBrowser() {
+  return (
+    window.matchMedia("(min-width: 769px)").matches &&
+    !window.matchMedia("(pointer: coarse)").matches
+  );
+}
+
+function openCoffeeModal() {
+  closeCoffeeModal();
+  const { kofiUrl } = SITE_CONFIG.support;
+  const copy = COFFEE_MODAL_COPY[getLang()] || COFFEE_MODAL_COPY.en;
+  const embedUrl = `${kofiUrl}/?hidefeed=true&widget=true&embed=true`;
+
+  const backdrop = document.createElement("div");
+  backdrop.id = "coffeeModal";
+  backdrop.className = "coffee-modal-backdrop";
+  backdrop.innerHTML = `
+    <div class="coffee-modal" role="dialog" aria-modal="true" aria-label="${t("coffeeTitle")}">
+      <div class="coffee-modal-header">
+        <div class="footer-brand">
+          <img src="./assets/logo.svg" alt="" class="brand-logo" width="24" height="24" />
+          <strong>${t("coffeeTitle")}</strong>
+        </div>
+        <button type="button" class="coffee-modal-close" id="coffeeModalClose" aria-label="${copy.close}">&times;</button>
+      </div>
+      <div class="coffee-modal-grid">
+        <div class="coffee-iframe-wrap">
+          <iframe
+            src="${embedUrl}"
+            title="Ko-fi Tip Panel"
+            loading="lazy"
+          ></iframe>
+        </div>
+        <div class="coffee-qr-box">
+          <img src="./assets/kofi-qr.svg" alt="Ko-fi QR Code" width="184" height="184" class="coffee-qr-img" />
+          <h4>${copy.scanTitle}</h4>
+          <p>${copy.scanDesc}</p>
+          <a href="${kofiUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="width:100%;">${copy.openTab} &rarr;</a>
+        </div>
+      </div>
+    </div>
+  `;
+
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) closeCoffeeModal();
+  });
+  document.body.appendChild(backdrop);
+  document.getElementById("coffeeModalClose").addEventListener("click", closeCoffeeModal);
+  document.addEventListener("keydown", handleCoffeeEsc);
+}
+
+function closeCoffeeModal() {
+  const existing = document.getElementById("coffeeModal");
+  if (existing) existing.remove();
+  document.removeEventListener("keydown", handleCoffeeEsc);
+}
+
+function handleCoffeeEsc(e) {
+  if (e.key === "Escape") closeCoffeeModal();
+}
+
 function renderCoffeeSupport() {
   const { kofiUrl, amounts } = SITE_CONFIG.support;
   return `
@@ -185,15 +280,25 @@ function renderCoffeeSupport() {
         ${amounts
           .map(
             (amt) =>
-              `<a class="coffee-btn ${amt === 5 ? "is-featured" : ""}" href="${kofiUrl}" target="_blank" rel="noopener noreferrer">$${amt}</a>`
+              `<a class="coffee-btn ${amt === 5 ? "is-featured" : ""}" data-coffee-trigger="1" href="${kofiUrl}" target="_blank" rel="noopener noreferrer">$${amt}</a>`
           )
           .join("")}
-        <a class="coffee-btn" href="${kofiUrl}" target="_blank" rel="noopener noreferrer">${t("coffeeCustom")}</a>
+        <a class="coffee-btn" data-coffee-trigger="1" href="${kofiUrl}" target="_blank" rel="noopener noreferrer">${t("coffeeCustom")}</a>
       </div>
       <p class="coffee-note">${t("coffeeNote")}</p>
     </div>
   `;
 }
+
+// Desktop: open in-page modal with embedded Ko-fi panel + phone QR code; Mobile: open Ko-fi directly for native Apple Pay / Google Pay / PayPal App
+document.addEventListener("click", (e) => {
+  const trigger = e.target.closest("[data-coffee-trigger]");
+  if (!trigger) return;
+  if (isDesktopBrowser()) {
+    e.preventDefault();
+    openCoffeeModal();
+  }
+});
 
 /* ======================== 1. HOME PAGE (#/) ======================== */
 function renderHomePage() {
@@ -650,6 +755,10 @@ function renderCalculatorPage() {
         ? t("statusToday")
         : t("statusUpcoming");
 
+    const calPayload = { attraction: attr, city: attr.destination, calcResult: res };
+    const googleUrl = getGoogleCalendarUrl(calPayload);
+    const outlookUrl = getOutlookCalendarUrl(calPayload);
+
     out.innerHTML = `
       <div class="status-line" style="padding-top:0;margin-bottom:8px;">
         <span class="status-dot dot-${res.status === "open" ? "critical" : res.status === "today" ? "high" : "low"}"></span>
@@ -657,15 +766,20 @@ function renderCalculatorPage() {
       </div>
       <div style="font-size:1.35rem;font-weight:700;margin-bottom:4px;">${t("alarmTarget")}: ${res.formattedOpenDate}</div>
       <p style="margin:0 0 14px;color:var(--ink-secondary);">${res.detail}</p>
-      <div style="display:flex;flex-wrap:wrap;gap:10px;">
-        <button type="button" class="btn-primary" id="calcDownloadIcs">${t("downloadIcs")}</button>
+      <div class="alarm-actions">
+        <span class="alarm-label">${getAlarmBarLabel()}</span>
+        <a href="${googleUrl}" target="_blank" rel="noopener noreferrer" class="btn-cal btn-cal-google">Google Calendar</a>
+        <button type="button" class="btn-cal btn-cal-apple" id="calcDownloadIcs">Apple Calendar (.ics)</button>
+        <a href="${outlookUrl}" target="_blank" rel="noopener noreferrer" class="btn-cal btn-cal-outlook">Outlook Calendar</a>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;">
         <a href="${attr.officialUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary">${t("officialPortal")} &rarr;</a>
         <a href="#/destination/${attr.destination.id}" class="btn-secondary">${t("fullGuide")} &rarr;</a>
       </div>
     `;
 
     document.getElementById("calcDownloadIcs").addEventListener("click", () => {
-      downloadBookingICS({ attraction: attr, city: attr.destination, calcResult: res });
+      downloadBookingICS(calPayload);
     });
   };
 
@@ -767,9 +881,14 @@ function renderDestinationPage(destId) {
               <div class="calc-strip">
                 <label for="date-${attr.id}" style="font-size:0.84rem;font-weight:600;">${t("targetDate")}:</label>
                 <input type="date" id="date-${attr.id}" class="date-input" value="${defaultVisitStr}" />
-                <button type="button" class="btn-primary" data-ics-id="${attr.id}">${t("downloadIcs")}</button>
                 <a href="${attr.officialUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary">${t("officialPortal")} &rarr;</a>
                 <div class="calc-output-line" id="calc-out-${attr.id}"></div>
+                <div class="alarm-actions">
+                  <span class="alarm-label">${getAlarmBarLabel()}</span>
+                  <a href="#" target="_blank" rel="noopener noreferrer" class="btn-cal btn-cal-google" data-gcal-id="${attr.id}">Google Calendar</a>
+                  <button type="button" class="btn-cal btn-cal-apple" data-ics-id="${attr.id}">Apple Calendar (.ics)</button>
+                  <a href="#" target="_blank" rel="noopener noreferrer" class="btn-cal btn-cal-outlook" data-outlook-id="${attr.id}">Outlook Calendar</a>
+                </div>
               </div>
             </div>
           </article>`;
@@ -802,7 +921,9 @@ function renderDestinationPage(destId) {
   dest.attractions.forEach((attr) => {
     const input = document.getElementById(`date-${attr.id}`);
     const out = document.getElementById(`calc-out-${attr.id}`);
-    const btn = appRoot.querySelector(`[data-ics-id="${attr.id}"]`);
+    const gcalLink = appRoot.querySelector(`[data-gcal-id="${attr.id}"]`);
+    const appleBtn = appRoot.querySelector(`[data-ics-id="${attr.id}"]`);
+    const outlookLink = appRoot.querySelector(`[data-outlook-id="${attr.id}"]`);
 
     const updateCalc = () => {
       const res = calculateBookingWindow(input.value, attr.bookingRule);
@@ -816,12 +937,15 @@ function renderDestinationPage(destId) {
       out.innerHTML = `
         <strong>${statusLabel}</strong> — ${t("alarmTarget")}: <strong>${res.formattedOpenDate}</strong>. ${res.detail}
       `;
+      const payload = { attraction: attr, city: dest, calcResult: res };
+      gcalLink.href = getGoogleCalendarUrl(payload);
+      outlookLink.href = getOutlookCalendarUrl(payload);
     };
 
     input.addEventListener("change", updateCalc);
     updateCalc();
 
-    btn.addEventListener("click", () => {
+    appleBtn.addEventListener("click", () => {
       const res = calculateBookingWindow(input.value, attr.bookingRule);
       if (res) downloadBookingICS({ attraction: attr, city: dest, calcResult: res });
     });

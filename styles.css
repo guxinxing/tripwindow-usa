@@ -1132,3 +1132,169 @@ a:hover {
     display: none;
   }
 }
+
+/* ======================== DESKTOP COFFEE MODAL (EMBED + QR) ======================== */
+.coffee-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(29, 29, 31, 0.48);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.coffee-modal {
+  width: 100%;
+  max-width: 780px;
+  max-height: 90vh;
+  background: #ffffff;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.coffee-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.coffee-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.coffee-modal-close:hover {
+  background: var(--surface-hover);
+}
+
+.coffee-modal-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  overflow-y: auto;
+}
+
+.coffee-iframe-wrap {
+  background: #f9f9f9;
+  min-height: 540px;
+  border-right: 1px solid var(--border);
+}
+
+.coffee-iframe-wrap iframe {
+  width: 100%;
+  height: 560px;
+  border: none;
+  display: block;
+}
+
+.coffee-qr-box {
+  padding: 28px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: var(--surface);
+}
+
+.coffee-qr-img {
+  width: 184px;
+  height: 184px;
+  border-radius: 14px;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-subtle);
+  margin-bottom: 16px;
+}
+
+.coffee-qr-box h4 {
+  font-size: 1.02rem;
+  margin-bottom: 8px;
+}
+
+.coffee-qr-box p {
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  margin: 0 0 18px;
+}
+
+/* ======================== MULTI-CALENDAR ALARM ACTIONS ======================== */
+.alarm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.alarm-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  margin-right: 2px;
+}
+
+.btn-cal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--ink);
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+}
+
+.btn-cal:hover {
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.btn-cal-google {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn-cal-google:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: #ffffff;
+}
+
+.btn-cal-apple:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.btn-cal-outlook:hover {
+  background: #0f6cbd;
+  border-color: #0f6cbd;
+  color: #ffffff;
+}
+
