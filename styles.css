@@ -109,11 +109,17 @@ a:hover {
   text-decoration: none;
 }
 
-.brand-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent);
+.brand-logo {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 7px;
+  box-shadow: 0 1px 4px rgba(0, 85, 179, 0.22);
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .main-nav {

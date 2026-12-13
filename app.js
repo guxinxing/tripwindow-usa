@@ -91,8 +91,11 @@ function renderFooter() {
   siteFooter.innerHTML = `
     <div class="container footer-grid">
       <div>
-        <strong style="color:var(--ink)">${SITE_CONFIG.brandName}</strong>
-        <p style="margin:4px 0 0;max-width:560px;">${t("footerNote")}</p>
+        <div class="footer-brand">
+          <img src="./assets/logo.svg" alt="" class="brand-logo" width="22" height="22" />
+          <strong style="color:var(--ink)">${SITE_CONFIG.brandName}</strong>
+        </div>
+        <p style="margin:6px 0 0;max-width:560px;">${t("footerNote")}</p>
       </div>
       <div class="footer-links">
         <a href="#/about">${t("about")}</a>
