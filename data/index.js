@@ -83,11 +83,14 @@ export function getPopularDestinations() {
   return featuredIds.map(getDestinationById).filter(Boolean);
 }
 
+import { DEST_NAMES } from "./placeNames.js";
+
 export function searchDestinations(query) {
   const q = (query || "").trim().toLowerCase();
   if (!q) return [];
   return ALL_DESTINATIONS.filter((dest) => {
-    const base = `${dest.name} ${dest.state} ${dest.tagline} ${dest.overview}`.toLowerCase();
+    const locNames = DEST_NAMES[dest.id] ? Object.values(DEST_NAMES[dest.id]).join(" ") : "";
+    const base = `${dest.name} ${locNames} ${dest.state} ${dest.tagline} ${dest.overview}`.toLowerCase();
     if (base.includes(q)) return true;
     return dest.attractions.some((a) =>
       `${a.name} ${a.summary} ${a.bookingWindow} ${a.bookingMethod}`.toLowerCase().includes(q)

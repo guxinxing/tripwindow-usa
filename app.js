@@ -1,4 +1,4 @@
-// TripWindow USA — Multi-Page Hash-Routed Application Controller
+// TripWindow USA — Multi-Page Hash-Routed Application Controller (Full 10-Language + Bilingual Place Names)
 import { SITE_CONFIG } from "./siteConfig.js";
 import {
   REGIONS,
@@ -14,6 +14,18 @@ import {
   getRecentDestinations
 } from "./data/index.js";
 import { LANGUAGES, getLang, setLang, t } from "./utils/i18n.js";
+import {
+  formatBilingualPlaceHtml,
+  formatBilingualPlaceText,
+  formatBilingualAttrHtml,
+  formatBilingualAttrText,
+  localizeDestTagline,
+  localizeDestOverview,
+  localizeSeason,
+  localizeUrgency,
+  localizeAttractionFields,
+  getLocalizedInfoPage
+} from "./utils/contentI18n.js";
 import { calculateBookingWindow } from "./utils/calculator.js";
 import { downloadBookingICS } from "./utils/ics.js";
 import { hydrateWikiImages } from "./utils/wikiImages.js";
@@ -24,7 +36,6 @@ const mainNav = document.getElementById("mainNav");
 const langSelect = document.getElementById("langSelect");
 const siteFooter = document.getElementById("siteFooter");
 
-// Persistent filter state across directory views
 const filterState = {
   cityRegion: "all",
   cityCategory: "all",
@@ -85,7 +96,6 @@ function renderFooter() {
       </div>
       <div class="footer-links">
         <a href="#/about">${t("about")}</a>
-        <a href="#/disclosure">${t("disclosure")}</a>
         <a href="#/privacy">${t("privacy")}</a>
         <a href="#/terms">${t("terms")}</a>
       </div>
@@ -98,7 +108,6 @@ function renderRoute() {
   renderNav(path);
   renderFooter();
 
-  // Apply URL region param if present
   const regionParam = params.get("region");
   if (regionParam) {
     if (path === "/parks") filterState.parkRegion = regionParam;
@@ -119,7 +128,7 @@ function renderRoute() {
     renderMapPage();
   } else if (path === "/calculator") {
     renderCalculatorPage();
-  } else if (["/about", "/disclosure", "/privacy", "/terms"].includes(path)) {
+  } else if (["/about", "/privacy", "/terms"].includes(path)) {
     renderInfoPage(path.slice(1));
   } else {
     renderHomePage();
@@ -128,15 +137,19 @@ function renderRoute() {
   hydrateWikiImages(appRoot);
 }
 
-/* ======================== SHARED CARD BUILDER ======================== */
+/* ======================== SHARED COMPONENTS ======================== */
 function renderDestCard(dest) {
   const topAttr = dest.attractions[0];
   const urgency = dest.urgency || topAttr?.urgency || "low";
-  const urgencyLabel = dest.urgencyLabel || topAttr?.urgencyLabel || "";
+  const urgencyLabel = localizeUrgency(
+    topAttr?.bookingRule,
+    urgency,
+    dest.urgencyLabel || topAttr?.urgencyLabel || ""
+  );
   const countLabel =
     dest.kind === "city"
       ? `${dest.attractions.length} ${t("experiencesCount")}`
-      : `US National Park`;
+      : t("usNationalPark");
 
   return `
     <a class="dest-card" href="#/destination/${dest.id}">
@@ -148,8 +161,8 @@ function renderDestCard(dest) {
           <span>${dest.state}</span>
           <span>${countLabel}</span>
         </div>
-        <h3>${dest.name}</h3>
-        <p>${dest.tagline}</p>
+        <h3>${formatBilingualPlaceHtml(dest)}</h3>
+        <p>${localizeDestTagline(dest)}</p>
         <div class="status-line">
           <span class="status-dot dot-${urgency}"></span>
           <span>${urgencyLabel}</span>
@@ -159,9 +172,24 @@ function renderDestCard(dest) {
   `;
 }
 
-function langNoticeHtml() {
-  if (getLang() === "en") return "";
-  return `<div class="lang-banner">${t("langNote")}</div>`;
+function renderCoffeeSupport() {
+  const { kofiUrl, amounts } = SITE_CONFIG.support;
+  return `
+    <div class="coffee-card">
+      <h3>${t("coffeeTitle")}</h3>
+      <p>${t("coffeeSubtitle")}</p>
+      <div class="coffee-amounts">
+        ${amounts
+          .map(
+            (amt) =>
+              `<a class="coffee-btn ${amt === 5 ? "is-featured" : ""}" href="${kofiUrl}" target="_blank" rel="noopener noreferrer">$${amt}</a>`
+          )
+          .join("")}
+        <a class="coffee-btn" href="${kofiUrl}" target="_blank" rel="noopener noreferrer">${t("coffeeCustom")}</a>
+      </div>
+      <p class="coffee-note">${t("coffeeNote")}</p>
+    </div>
+  `;
 }
 
 /* ======================== 1. HOME PAGE (#/) ======================== */
@@ -170,7 +198,6 @@ function renderHomePage() {
   const popular = getPopularDestinations();
 
   appRoot.innerHTML = `
-    ${langNoticeHtml()}
     <section class="home-hero">
       <div class="container">
         <span class="hero-eyebrow">${t("heroEyebrow")}</span>
@@ -205,7 +232,7 @@ function renderHomePage() {
                 (d) => `
               <a class="recent-chip" href="#/destination/${d.id}">
                 <img class="recent-thumb" data-wiki="${d.wikiTitle}" alt="" />
-                <span>${d.name}</span>
+                <span>${formatBilingualPlaceText(d)}</span>
               </a>`
               )
               .join("")}
@@ -281,9 +308,15 @@ function renderHomePage() {
         </div>
       </div>
     </section>
+
+    <!-- Buy Me a Coffee Support Section -->
+    <section class="section">
+      <div class="container">
+        ${renderCoffeeSupport()}
+      </div>
+    </section>
   `;
 
-  // Wire up Omnibox autocomplete
   const input = document.getElementById("homeOmnibox");
   const clearBtn = document.getElementById("homeClearBtn");
   const dropdown = document.getElementById("homeOmniResults");
@@ -304,10 +337,10 @@ function renderHomePage() {
           (d) => `
         <a class="omnibox-item" href="#/destination/${d.id}">
           <div>
-            <strong>${d.name} (${d.state})</strong>
-            <small>${d.tagline}</small>
+            <strong>${formatBilingualPlaceHtml(d)} (${d.state})</strong>
+            <small>${localizeDestTagline(d)}</small>
           </div>
-          <span class="omnibox-kind">${d.kind === "park" ? "National Park" : "US City"}</span>
+          <span class="omnibox-kind">${d.kind === "park" ? t("usNationalPark") : t("usCityLabel")}</span>
         </a>`
         )
         .join("");
@@ -337,13 +370,12 @@ function renderParksPage() {
     if (filterState.parkPermitOnly && !["critical", "high"].includes(p.urgency)) return false;
     if (filterState.parkQuery) {
       const q = filterState.parkQuery.toLowerCase();
-      return `${p.name} ${p.state} ${p.tagline} ${p.overview}`.toLowerCase().includes(q);
+      return `${formatBilingualPlaceText(p)} ${p.state} ${p.tagline} ${p.overview}`.toLowerCase().includes(q);
     }
     return true;
   });
 
   appRoot.innerHTML = `
-    ${langNoticeHtml()}
     <section class="page-header">
       <div class="container">
         <div class="breadcrumb"><a href="#/">${t("navHome")}</a><span>/</span><span>${t("navParks")}</span></div>
@@ -366,12 +398,12 @@ function renderParksPage() {
               <input type="checkbox" id="parkPermitToggle" ${filterState.parkPermitOnly ? "checked" : ""} />
               ${t("filterPermitOnly")}
             </label>
-            <input type="search" id="parkSearchInput" class="toolbar-search" value="${filterState.parkQuery}" placeholder="Filter parks by name or state..." />
+            <input type="search" id="parkSearchInput" class="toolbar-search" value="${filterState.parkQuery}" placeholder="${t("filterParksPlaceholder")}" />
           </div>
         </div>
 
         <p style="font-size:0.86rem;color:var(--ink-secondary);margin:0 0 18px;">
-          Showing <strong>${filtered.length}</strong> of ${NATIONAL_PARKS.length} ${t("parksCount")}
+          ${t("showingLabel")} <strong>${filtered.length}</strong> ${t("ofLabel")} ${NATIONAL_PARKS.length} ${t("parksCount")}
         </p>
 
         ${
@@ -425,14 +457,13 @@ function renderCitiesPage() {
     }
     if (filterState.cityQuery) {
       const q = filterState.cityQuery.toLowerCase();
-      const text = `${c.name} ${c.state} ${c.tagline} ${c.attractions.map((a) => a.name).join(" ")}`.toLowerCase();
+      const text = `${formatBilingualPlaceText(c)} ${c.state} ${c.tagline} ${c.attractions.map((a) => formatBilingualAttrText(a, c)).join(" ")}`.toLowerCase();
       return text.includes(q);
     }
     return true;
   });
 
   appRoot.innerHTML = `
-    ${langNoticeHtml()}
     <section class="page-header">
       <div class="container">
         <div class="breadcrumb"><a href="#/">${t("navHome")}</a><span>/</span><span>${t("navCities")}</span></div>
@@ -450,7 +481,7 @@ function renderCitiesPage() {
                 `<button type="button" class="pill-btn ${filterState.cityRegion === r.id ? "is-active" : ""}" data-city-region="${r.id}">${t(r.i18nKey)}</button>`
             ).join("")}
           </div>
-          <input type="search" id="citySearchInput" class="toolbar-search" value="${filterState.cityQuery}" placeholder="Filter cities, museums, tours..." />
+          <input type="search" id="citySearchInput" class="toolbar-search" value="${filterState.cityQuery}" placeholder="${t("filterCitiesPlaceholder")}" />
         </div>
 
         <div class="pill-row" style="margin-bottom:20px;">
@@ -461,7 +492,7 @@ function renderCitiesPage() {
         </div>
 
         <p style="font-size:0.86rem;color:var(--ink-secondary);margin:0 0 18px;">
-          Showing <strong>${filtered.length}</strong> ${t("citiesCount")}
+          ${t("showingLabel")} <strong>${filtered.length}</strong> ${t("citiesCount")}
         </p>
 
         ${
@@ -515,7 +546,6 @@ function renderMapPage() {
   );
 
   appRoot.innerHTML = `
-    ${langNoticeHtml()}
     <section class="page-header">
       <div class="container">
         <div class="breadcrumb"><a href="#/">${t("navHome")}</a><span>/</span><span>${t("navMap")}</span></div>
@@ -565,7 +595,6 @@ function renderCalculatorPage() {
   const defaultDateStr = defaultDate.toISOString().slice(0, 10);
 
   appRoot.innerHTML = `
-    ${langNoticeHtml()}
     <section class="page-header">
       <div class="container">
         <div class="breadcrumb"><a href="#/">${t("navHome")}</a><span>/</span><span>${t("navCalc")}</span></div>
@@ -582,9 +611,9 @@ function renderCalculatorPage() {
             <select id="calcSelect">
               ${ALL_DESTINATIONS.map(
                 (dest) => `
-                <optgroup label="${dest.name} (${dest.state})">
+                <optgroup label="${formatBilingualPlaceText(dest)} (${dest.state})">
                   ${dest.attractions
-                    .map((a) => `<option value="${a.id}">${a.name}</option>`)
+                    .map((a) => `<option value="${a.id}">${formatBilingualAttrText(a, dest)}</option>`)
                     .join("")}
                 </optgroup>`
               ).join("")}
@@ -628,7 +657,7 @@ function renderCalculatorPage() {
       <div style="display:flex;flex-wrap:wrap;gap:10px;">
         <button type="button" class="btn-primary" id="calcDownloadIcs">${t("downloadIcs")}</button>
         <a href="${attr.officialUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary">${t("officialPortal")} &rarr;</a>
-        <a href="#/destination/${attr.destination.id}" class="btn-secondary">Full Guide &rarr;</a>
+        <a href="#/destination/${attr.destination.id}" class="btn-secondary">${t("fullGuide")} &rarr;</a>
       </div>
     `;
 
@@ -662,10 +691,7 @@ function renderDestinationPage(destId) {
     (d) => d.region === dest.region && d.id !== dest.id
   ).slice(0, 4);
 
-  const { monetization } = SITE_CONFIG;
-
   appRoot.innerHTML = `
-    ${langNoticeHtml()}
     <section class="section" style="padding-top:24px;">
       <div class="container">
         <div class="breadcrumb">
@@ -673,7 +699,7 @@ function renderDestinationPage(destId) {
           <span>/</span>
           <a href="${parentHref}">${parentLabel}</a>
           <span>/</span>
-          <span>${dest.name}</span>
+          <span>${formatBilingualPlaceText(dest)}</span>
         </div>
 
         <div class="detail-hero-photo">
@@ -681,57 +707,57 @@ function renderDestinationPage(destId) {
         </div>
 
         <div class="detail-intro">
-          <span class="hero-eyebrow" style="margin-bottom:6px;">${dest.state} • ${dest.kind === "park" ? "US National Park" : "US City Guide"}</span>
-          <h1>${dest.name}</h1>
-          <p>${dest.overview}</p>
+          <span class="hero-eyebrow" style="margin-bottom:6px;">${dest.state} • ${dest.kind === "park" ? t("usNationalPark") : t("usCityGuide")}</span>
+          <h1>${formatBilingualPlaceHtml(dest)}</h1>
+          <p>${localizeDestOverview(dest)}</p>
           <div class="detail-meta-bar">
-            <span><strong>${t("bestSeason")}:</strong> ${dest.bestSeason}</span>
+            <span><strong>${t("bestSeason")}:</strong> ${localizeSeason(dest.bestSeason)}</span>
             <span><strong>${dest.attractions.length}</strong> ${t("experiencesCount")}</span>
-            ${dest.npsUrl ? `<a href="${dest.npsUrl}" target="_blank" rel="noopener noreferrer">Official NPS.gov Page &rarr;</a>` : ""}
           </div>
         </div>
 
         <!-- Full Editorial Attraction / Facility Cards -->
         ${dest.attractions
-          .map(
-            (attr) => `
+          .map((attr) => {
+            const loc = localizeAttractionFields(attr, dest);
+            return `
           <article class="attraction-block">
             <div class="attraction-photo">
               <img data-wiki="${attr.wikiTitle || dest.wikiTitle}" alt="${attr.name}" loading="lazy" />
             </div>
             <div>
               <div class="attraction-top">
-                <h2>${attr.name}</h2>
+                <h2>${formatBilingualAttrHtml(attr, dest)}</h2>
                 <div class="status-line" style="padding-top:0;margin-top:0;">
                   <span class="status-dot dot-${attr.urgency}"></span>
-                  <span>${attr.urgencyLabel}</span>
+                  <span>${loc.urgencyLabel}</span>
                 </div>
               </div>
-              <p class="attraction-summary">${attr.summary}</p>
+              <p class="attraction-summary">${loc.summary}</p>
 
               <div class="facts-grid">
                 <div class="fact-cell">
                   <label>${t("bookingWindow")}</label>
-                  ${attr.bookingWindow}
+                  ${loc.bookingWindow}
                 </div>
                 <div class="fact-cell">
                   <label>${t("howToBook")}</label>
-                  ${attr.bookingMethod}
+                  ${loc.bookingMethod}
                 </div>
                 <div class="fact-cell">
                   <label>${t("openingHours")}</label>
-                  ${attr.openingHours}
+                  ${loc.openingHours}
                 </div>
                 <div class="fact-cell">
                   <label>${t("typicalCost")}</label>
-                  ${attr.priceHint}
+                  ${loc.priceHint}
                 </div>
               </div>
 
               <div class="tips-panel">
                 <h3>${t("insiderTips")}</h3>
                 <ul>
-                  ${attr.tips.map((tip) => `<li>${tip}</li>`).join("")}
+                  ${loc.tips.map((tip) => `<li>${tip}</li>`).join("")}
                 </ul>
               </div>
 
@@ -743,33 +769,13 @@ function renderDestinationPage(destId) {
                 <div class="calc-output-line" id="calc-out-${attr.id}"></div>
               </div>
             </div>
-          </article>`
-          )
+          </article>`;
+          })
           .join("")}
 
-        <!-- Optional Non-AdSense Toolkit & Partner Strip -->
-        <div class="toolkit-box" style="margin-top:36px;">
-          <div>
-            <span class="hero-eyebrow" style="margin-bottom:4px;">${t("toolkitBadge")}</span>
-            <h3>${monetization.gumroadProduct.title}</h3>
-            <p>${monetization.gumroadProduct.subtitle}</p>
-            <div style="display:flex;flex-wrap:wrap;gap:10px;">
-              <a href="${monetization.gumroadUrl}" class="btn-primary" target="_blank" rel="noopener noreferrer">${t("toolkitBtn")} (${monetization.gumroadProduct.price})</a>
-              <a href="${monetization.kofiUrl}" class="btn-secondary" target="_blank" rel="noopener noreferrer">${t("kofiBtn")}</a>
-            </div>
-          </div>
-          <div>
-            <strong style="display:block;font-size:0.9rem;margin-bottom:10px;">${t("partnerTitle")}</strong>
-            <div class="partner-stack">
-              ${Object.values(monetization.affiliates)
-                .map(
-                  (p) =>
-                    `<a class="partner-row" href="${p.url}" target="_blank" rel="noopener noreferrer sponsored"><span>${p.label}</span><span>&rarr;</span></a>`
-                )
-                .join("")}
-            </div>
-            <p style="font-size:0.74rem;color:var(--ink-tertiary);margin:10px 0 0;">${t("disclosureShort")}</p>
-          </div>
+        <!-- Buy Me a Coffee Support Section -->
+        <div style="margin-top:36px;">
+          ${renderCoffeeSupport()}
         </div>
 
         <!-- Related Destinations in Same Region -->
@@ -790,7 +796,6 @@ function renderDestinationPage(destId) {
     </section>
   `;
 
-  // Wire per-attraction calculators
   dest.attractions.forEach((attr) => {
     const input = document.getElementById(`date-${attr.id}`);
     const out = document.getElementById(`calc-out-${attr.id}`);
@@ -820,32 +825,9 @@ function renderDestinationPage(destId) {
   });
 }
 
-/* ======================== 7. LEGAL & COMPLIANCE PAGES ======================== */
+/* ======================== 7. LOCALIZED INFO PAGES ======================== */
 function renderInfoPage(type) {
-  const pages = {
-    about: {
-      title: "About TripWindow USA",
-      body: `<p>TripWindow USA is an independent travel timing directory covering all 63 US National Parks and 20 major American cities. Our mission is simple: help travelers lock in official lodging, campground, timed-entry, and landmark reservations before they sell out.</p>
-             <p>Every destination links directly to official government or venue portals and provides a free browser-based .ICS calendar reminder generator.</p>`
-    },
-    disclosure: {
-      title: "FTC Affiliate Disclosure",
-      body: `<p>In accordance with Federal Trade Commission guidelines, select partner links to outdoor gear retailers, hotel platforms, or tour marketplaces may earn TripWindow USA a small commission at no extra cost to you.</p>
-             <p>Official government and park portals (such as NPS.gov and Recreation.gov) are never affiliate links.</p>`
-    },
-    privacy: {
-      title: "Privacy Policy",
-      body: `<p>TripWindow USA is a privacy-first static website. Your travel dates, recently viewed destinations, language preferences, and .ICS calendar files are processed 100% locally in your browser.</p>
-             <p>High-resolution destination photos are fetched via Wikipedia's public MediaWiki API (Wikimedia Commons) and cached in localStorage for faster loads.</p>`
-    },
-    terms: {
-      title: "Terms of Use",
-      body: `<p>TripWindow USA is provided for informational and trip-planning purposes only. National park timed-entry rules, lottery windows, road closures, and venue hours can change without notice.</p>
-             <p>Always confirm final policies and fees directly on the official NPS.gov, Recreation.gov, or venue website before booking travel.</p>`
-    }
-  };
-  const page = pages[type] || pages.about;
-
+  const page = getLocalizedInfoPage(type);
   appRoot.innerHTML = `
     <div class="container">
       <div class="prose-page">
