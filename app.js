@@ -34,6 +34,11 @@ import {
 } from "./utils/ics.js";
 import { hydrateWikiImages } from "./utils/wikiImages.js";
 import { renderUSMap } from "./components/usMap.js";
+import {
+  getSeasonalGuide,
+  getAttractionSeasonalNote,
+  getSeasonalLabels
+} from "./data/seasonalGuides.js";
 
 const appRoot = document.getElementById("appRoot");
 const mainNav = document.getElementById("mainNav");
@@ -390,7 +395,6 @@ function renderHomePage() {
         <div class="ways-grid">
           <a class="way-card" href="#/parks">
             <div>
-              <div class="way-number">${NATIONAL_PARKS.length}</div>
               <h3>${t("wayParksTitle")}</h3>
               <p>${t("wayParksDesc")}</p>
             </div>
@@ -399,7 +403,6 @@ function renderHomePage() {
 
           <a class="way-card" href="#/cities">
             <div>
-              <div class="way-number">${CITIES.length}</div>
               <h3>${t("wayCitiesTitle")}</h3>
               <p>${t("wayCitiesDesc")}</p>
             </div>
@@ -408,26 +411,11 @@ function renderHomePage() {
 
           <a class="way-card" href="#/map">
             <div>
-              <div class="way-number">USA</div>
               <h3>${t("wayMapTitle")}</h3>
               <p>${t("wayMapDesc")}</p>
             </div>
             <span class="way-cta">${t("navMap")} &rarr;</span>
           </a>
-        </div>
-
-        <div style="margin-top:32px;">
-          <div class="section-header" style="margin-bottom:14px;">
-            <h3 style="font-size:1.1rem;">${t("browseByRegion")}</h3>
-          </div>
-          <div class="pill-row">
-            ${REGIONS.filter((r) => r.id !== "all")
-              .map(
-                (r) =>
-                  `<a class="pill-btn" href="#/map?region=${r.id}">${t(r.i18nKey)}</a>`
-              )
-              .join("")}
-          </div>
         </div>
       </div>
     </section>
@@ -828,6 +816,10 @@ function renderDestinationPage(destId) {
     (d) => d.region === dest.region && d.id !== dest.id
   ).slice(0, 4);
 
+  const lang = getLang();
+  const seasonal = getSeasonalGuide(dest, lang);
+  const sLabels = getSeasonalLabels(lang);
+
   appRoot.innerHTML = `
     <section class="section" style="padding-top:24px;">
       <div class="container">
@@ -853,14 +845,43 @@ function renderDestinationPage(destId) {
           </div>
         </div>
 
+        <!-- Recommended Visit Dates & Severe Weather Alerts -->
+        ${
+          seasonal
+            ? `
+        <section class="seasonal-guide-card" aria-label="${sLabels.sectionTitle}">
+          <h2 class="seasonal-guide-title">${sLabels.sectionTitle}</h2>
+          <div class="seasonal-grid">
+            <div class="seasonal-cell">
+              <label>${sLabels.bestDates}</label>
+              <p>${seasonal.bestDates}</p>
+            </div>
+            <div class="seasonal-cell">
+              <label>${sLabels.bySeason}</label>
+              <p>${seasonal.bySeason}</p>
+            </div>
+            <div class="seasonal-cell">
+              <label>${sLabels.specialEvents}</label>
+              <p>${seasonal.specialEvents}</p>
+            </div>
+            <div class="seasonal-cell seasonal-cell-hazard">
+              <label>${sLabels.weatherHazards}</label>
+              <p>${seasonal.weatherHazards}</p>
+            </div>
+          </div>
+        </section>`
+            : ""
+        }
+
         <!-- Full Editorial Attraction / Facility Cards -->
         ${dest.attractions
           .map((attr) => {
             const loc = localizeAttractionFields(attr, dest);
+            const attrSeasonalNote = getAttractionSeasonalNote(attr.id, lang);
             return `
           <article class="attraction-block">
             <div class="attraction-photo">
-              <img data-wiki="${attr.wikiTitle || dest.wikiTitle}" alt="${attr.name}" loading="lazy" />
+              <img data-wiki="${attr.wikiTitle || dest.wikiTitle}" data-wiki-fallback="${dest.wikiTitle}" alt="${attr.name}" loading="lazy" />
             </div>
             <div>
               <div class="attraction-top">
@@ -890,6 +911,12 @@ function renderDestinationPage(destId) {
                   ${loc.priceHint}
                 </div>
               </div>
+
+              ${
+                attrSeasonalNote
+                  ? `<div class="attr-seasonal-note"><strong>${sLabels.attrNoteLabel}:</strong> ${attrSeasonalNote}</div>`
+                  : ""
+              }
 
               <div class="tips-panel">
                 <h3>${t("insiderTips")}</h3>

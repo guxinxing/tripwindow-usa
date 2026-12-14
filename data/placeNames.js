@@ -17,8 +17,8 @@ export const PARK_PREFIX = {
 export const DEST_NAMES = {
   // ===== 20 US CITIES =====
   "new-york-city": {
-    "zh-CN": "纽约市", ja: "ニューヨーク市", ko: "뉴욕시",
-    es: "Nueva York", pt: "Nova York", fr: "New York", de: "New York City", fil: "Lungsod ng New York", vi: "Thành phố New York"
+    "zh-CN": "纽约", ja: "ニューヨーク", ko: "뉴욕",
+    es: "Nueva York", pt: "Nova York", fr: "New York", de: "New York City", fil: "New York City", vi: "Thành phố New York"
   },
   "washington-dc": {
     "zh-CN": "华盛顿特区", ja: "ワシントンD.C.", ko: "워싱턴 D.C.",
@@ -35,12 +35,12 @@ export const DEST_NAMES = {
     "zh-CN": "芝加哥", ja: "シカゴ", ko: "시카고"
   },
   minneapolis: {
-    "zh-CN": "明尼阿波利斯与圣保罗", ja: "ミネアポリス＆セントポール", ko: "미니애폴리스 & 세인트폴",
-    es: "Mineápolis y Saint Paul", pt: "Minneapolis e Saint Paul", fr: "Minneapolis et Saint Paul", de: "Minneapolis & St. Paul", vi: "Minneapolis & St. Paul"
+    "zh-CN": "明尼阿波利斯", ja: "ミネアポリス", ko: "미니애폴리스",
+    es: "Mineápolis", pt: "Minneapolis", fr: "Minneapolis", de: "Minneapolis", vi: "Minneapolis"
   },
   "san-francisco": {
-    "zh-CN": "旧金山与蒙特雷湾", ja: "サンフランシスコ＆モントレー湾", ko: "샌프란시스코 & 몬터레이 베이",
-    es: "San Francisco y Bahía de Monterrey", pt: "São Francisco e Baía de Monterey", fr: "San Francisco et baie de Monterey", de: "San Francisco & Monterey Bay", vi: "San Francisco & Vịnh Monterey"
+    "zh-CN": "旧金山", ja: "サンフランシスコ", ko: "샌프란시스코",
+    es: "San Francisco", pt: "São Francisco", fr: "San Francisco", de: "San Francisco", vi: "San Francisco"
   },
   "los-angeles": {
     "zh-CN": "洛杉矶", ja: "ロサンゼルス", ko: "로스앤젤레스",
@@ -53,43 +53,36 @@ export const DEST_NAMES = {
     "zh-CN": "西雅图", ja: "シアトル", ko: "시애틀"
   },
   portland: {
-    "zh-CN": "波特兰与哥伦比亚河谷", ja: "ポートランド＆コロンビア川渓谷", ko: "포틀랜드 & 컬럼비아강 협곡",
-    es: "Portland y Garganta del Río Columbia", pt: "Portland e Garganta do Rio Columbia", fr: "Portland et gorges du Columbia", de: "Portland & Columbia River Gorge", vi: "Portland & Hẻm núi Sông Columbia"
+    "zh-CN": "波特兰", ja: "ポートランド", ko: "포틀랜드"
   },
   "antelope-canyon": {
-    "zh-CN": "佩吉与羚羊谷", ja: "ペイジ＆アンテロープキャニオン", ko: "페이지 & 앤텔로프 캐년",
-    es: "Page y Cañón del Antílope", pt: "Page e Antelope Canyon", fr: "Page et Antelope Canyon", de: "Page & Antelope Canyon", fil: "Page at Antelope Canyon", vi: "Page & Hẻm núi Antelope"
+    "zh-CN": "羚羊谷", ja: "アンテロープキャニオン", ko: "앤텔로프 캐년",
+    es: "Cañón del Antílope", pt: "Antelope Canyon", fr: "Antelope Canyon", de: "Antelope Canyon", fil: "Antelope Canyon", vi: "Hẻm núi Antelope"
   },
   "las-vegas": {
-    "zh-CN": "拉斯维加斯与红岩峡谷", ja: "ラスベガス＆レッドロック", ko: "라스베이거스 & 레드록",
-    es: "Las Vegas y Red Rock", pt: "Las Vegas e Red Rock", fr: "Las Vegas et Red Rock", de: "Las Vegas & Red Rock", vi: "Las Vegas & Red Rock"
+    "zh-CN": "拉斯维加斯", ja: "ラスベガス", ko: "라스베이거스"
   },
   denver: {
-    "zh-CN": "丹佛与科罗拉多前岭", ja: "デンバー＆フロントレンジ", ko: "덴버 & 콜로라도 프런트레인지",
-    es: "Denver y Colorado Front Range", pt: "Denver e Colorado Front Range", fr: "Denver et Colorado Front Range", de: "Denver & Colorado Front Range", vi: "Denver & Dãy Front Range"
+    "zh-CN": "丹佛", ja: "デンバー", ko: "덴버"
   },
   atlanta: {
     "zh-CN": "亚特兰大", ja: "アトランタ", ko: "애틀랜타"
   },
   "orlando-space-coast": {
-    "zh-CN": "奥兰多与太空海岸", ja: "オーランド＆スペースコースト", ko: "올랜도 & 스페이스 코스트",
-    es: "Orlando y Costa Espacial", pt: "Orlando e Costa Espacial", fr: "Orlando et Space Coast", de: "Orlando & Space Coast", vi: "Orlando & Bờ biển Vũ trụ"
+    "zh-CN": "奥兰多", ja: "オーランド", ko: "올랜도"
   },
   miami: {
-    "zh-CN": "迈阿密与基韦斯特", ja: "マイアミ＆キーウェスト", ko: "마이애미 & 키웨스트",
-    es: "Miami y Cayo Hueso", pt: "Miami e Key West", fr: "Miami et Key West", de: "Miami & Key West", vi: "Miami & Key West"
+    "zh-CN": "迈阿密", ja: "マイアミ", ko: "마이애미"
   },
   "new-orleans": {
     "zh-CN": "新奥尔良", ja: "ニューオーリンズ", ko: "뉴올리언스",
     es: "Nueva Orleans", pt: "Nova Orleans", fr: "La Nouvelle-Orléans", de: "New Orleans", vi: "New Orleans"
   },
   "savannah-charleston": {
-    "zh-CN": "萨凡纳与查尔斯顿", ja: "サバンナ＆チャールストン", ko: "사바나 & 찰스턴",
-    es: "Savannah y Charleston", pt: "Savannah e Charleston", fr: "Savannah et Charleston", de: "Savannah & Charleston", vi: "Savannah & Charleston"
+    "zh-CN": "查尔斯顿", ja: "チャールストン", ko: "찰스턴"
   },
   honolulu: {
-    "zh-CN": "檀香山（夏威夷瓦胡岛）", ja: "ホノルル（オアフ島）", ko: "호놀룰루 (하와이 오아후)",
-    es: "Honolulu (Oahu, Hawái)", pt: "Honolulu (Oahu, Havaí)", fr: "Honolulu (Oahu, Hawaï)", de: "Honolulu (Oahu, Hawaii)", fil: "Honolulu (Oahu, Hawaii)", vi: "Honolulu (Oahu, Hawaii)"
+    "zh-CN": "檀香山", ja: "ホノルル", ko: "호놀룰루"
   },
 
   // ===== ALL 63 US NATIONAL PARKS =====
